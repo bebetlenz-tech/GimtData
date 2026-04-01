@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GIMT Analytics</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3247;
+      --accent: #6c63ff;
+      --accent2: #00d4aa;
+      --accent3: #ff6b6b;
+      --accent4: #ffa94d;
+      --text: #e2e8f0;
+      --muted: #8892a4;
+      --radius: 14px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.35);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 220px;
+      min-height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 100;
+    }
+
+    .sidebar-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 24px 20px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-icon {
+      width: 34px; height: 34px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 800; color: #fff;
+      flex-shrink: 0;
+    }
+
+    .logo-text { font-size: 15px; font-weight: 700; letter-spacing: 0.3px; }
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 18px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted);
+      padding: 8px 10px 4px;
+    }
+
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 9px; cursor: pointer;
+      font-size: 13.5px; color: var(--muted);
+      transition: background 0.15s, color 0.15s;
+      text-decoration: none;
+    }
+
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active { background: rgba(108,99,255,0.18); color: var(--accent); font-weight: 600; }
+    .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+    .sidebar-footer {
+      padding: 14px 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .user-card {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 9px; cursor: pointer;
+    }
+    .user-card:hover { background: var(--surface2); }
+
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #a78bfa);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-role { font-size: 11px; color: var(--muted); }
+
+    /* MAIN */
+    .main { flex: 1; margin-left: 220px; min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* TOPBAR */
+    .topbar {
+      height: 62px; background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center;
+      padding: 0 28px; gap: 16px;
+      position: sticky; top: 0; z-index: 50;
+    }
+
+    .topbar-title { font-size: 16px; font-weight: 700; flex: 1; }
+
+    .topbar-search {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 7px 14px;
+      font-size: 13px; color: var(--muted); width: 200px;
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: var(--surface2); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 16px; transition: background 0.15s;
+    }
+    .icon-btn:hover { background: var(--border); }
+    .badge { position: relative; }
+    .badge::after {
+      content: ''; position: absolute; top: 6px; right: 6px;
+      width: 7px; height: 7px; background: var(--accent3);
+      border-radius: 50%; border: 1.5px solid var(--surface);
+    }
+
+    /* CONTENT */
+    .content { flex: 1; padding: 28px; display: flex; flex-direction: column; gap: 24px; }
+
+    .section-header { display: flex; align-items: center; justify-content: space-between; }
+
+    .btn {
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 600; transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+
+    /* STATS GRID */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px 22px;
+      box-shadow: var(--shadow); position: relative; overflow: hidden;
+    }
+    .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+    .stat-card.c1::before { background: linear-gradient(90deg, var(--accent), #a78bfa); }
+    .stat-card.c2::before { background: linear-gradient(90deg, var(--accent2), #00b89c); }
+    .stat-card.c3::before { background: linear-gradient(90deg, var(--accent3), #ff8787); }
+    .stat-card.c4::before { background: linear-gradient(90deg, var(--accent4), #ffd43b); }
+
+    .stat-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .stat-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-icon { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+    .stat-card.c1 .stat-icon { background: rgba(108,99,255,0.15); }
+    .stat-card.c2 .stat-icon { background: rgba(0,212,170,0.15); }
+    .stat-card.c3 .stat-icon { background: rgba(255,107,107,0.15); }
+    .stat-card.c4 .stat-icon { background: rgba(255,169,77,0.15); }
+    .stat-value { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 6px; }
+    .stat-change { font-size: 12px; color: var(--muted); }
+    .change-up { color: var(--accent2); }
+
+    /* CHARTS ROW */
+    .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 22px 24px; box-shadow: var(--shadow);
+    }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .card-title { font-size: 14px; font-weight: 700; }
+    .card-subtitle { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .chart-container { position: relative; }
+
+    /* SPREADSHEET TABLE SECTION */
+    .sheet-section { display: flex; flex-direction: column; gap: 0; }
+
+    .sheet-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .sheet-search {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 8px 14px; font-size: 13px; color: var(--text);
+      outline: none; width: 240px;
+    }
+    .sheet-search::placeholder { color: var(--muted); }
+
+    .sheet-meta {
+      font-size: 12px; color: var(--muted);
+      display: flex; align-items: center; gap: 12px;
+    }
+
+    .sync-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent2); display: inline-block;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* TABLE */
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%; border-collapse: collapse; font-size: 13px;
+      background: var(--surface);
+    }
+
+    thead th {
+      text-align: left; padding: 10px 14px;
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.6px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th:hover { color: var(--text); }
+    thead th.sort-asc::after { content: ' ↑'; color: var(--accent); }
+    thead th.sort-desc::after { content: ' ↓'; color: var(--accent); }
+
+    tbody tr { border-bottom: 1px solid rgba(46,50,71,0.5); transition: background 0.1s; }
+    tbody tr:hover { background: var(--surface2); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody td { padding: 10px 14px; vertical-align: middle; }
+
+    .row-num {
+      color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums;
+      text-align: right; padding-right: 8px; width: 36px;
+    }
+
+    /* Loading / Error */
+    .sheet-status {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 160px; flex-direction: column; gap: 12px;
+      color: var(--muted); font-size: 13px;
+    }
+
+    .spinner {
+      width: 28px; height: 28px;
+      border: 2.5px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-icon { font-size: 28px; }
+
+    /* PAGINATION */
+    .pagination {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--surface2);
+      border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--muted);
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+
+    .page-btns { display: flex; gap: 4px; }
+    .page-btn {
+      padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: transparent; color: var(--muted); cursor: pointer; font-size: 12px;
+      transition: background 0.1s, color 0.1s;
+    }
+    .page-btn:hover { background: var(--border); color: var(--text); }
+    .page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* RESPONSIVE */
+    @media (max-width: 1100px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 780px) {
+      .sidebar { transform: translateX(-100%); }
+      .main { margin-left: 0; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">G</div>
+    <span class="logo-text">GIMT Analytics</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Main</div>
+    <a href="#" class="nav-item active"><span class="icon">📊</span> Overview</a>
+    <a href="#" class="nav-item"><span class="icon">📈</span> Analytics</a>
+    <a href="#" class="nav-item"><span class="icon">🛒</span> Orders</a>
+    <a href="#" class="nav-item"><span class="icon">👥</span> Customers</a>
+    <div class="nav-label" style="margin-top:8px">Manage</div>
+    <a href="#" class="nav-item"><span class="icon">📦</span> Products</a>
+    <a href="#" class="nav-item"><span class="icon">💳</span> Payments</a>
+    <a href="#" class="nav-item"><span class="icon">📋</span> Reports</a>
+    <div class="nav-label" style="margin-top:8px">Settings</div>
+    <a href="#" class="nav-item"><span class="icon">⚙️</span> Settings</a>
+    <a href="#" class="nav-item"><span class="icon">🔔</span> Notifications</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="avatar">JD</div>
+      <div class="user-info">
+        <div class="user-name">Juan dela Cruz</div>
+        <div class="user-role">Administrator</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <header class="topbar">
+    <span class="topbar-title">Overview</span>
+    <div class="topbar-search">🔍 Search...</div>
+    <div class="topbar-actions">
+      <div class="icon-btn badge">🔔</div>
+      <div class="icon-btn">💬</div>
+      <button class="btn btn-primary" onclick="refreshSheet()">↻ Refresh</button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- PAGE HEADER -->
+    <div class="section-header">
+      <div>
+        <div style="font-size:22px;font-weight:800;letter-spacing:-0.5px;" id="greeting">Good day! 👋</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:3px;" id="today-date"></div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <a id="sheet-link" href="https://docs.google.com/spreadsheets/d/1b7boUuwjdXjQWBDPpyvphBvBGhGGOWXh315BKJUD2-o/edit?gid=1313567760" target="_blank" class="btn btn-ghost">Open Spreadsheet ↗</a>
+      </div>
+    </div>
+
+    <!-- STATS CARDS (auto-computed from numeric cols) -->
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card c1">
+        <div class="stat-header"><div class="stat-label" id="s1-label">Total Rows</div><div class="stat-icon">📋</div></div>
+        <div class="stat-value" id="s1-val">—</div>
+        <div class="stat-change" id="s1-sub">Loading data...</div>
+      </div>
+      <div class="stat-card c2">
+        <div class="stat-header"><div class="stat-label" id="s2-label">Columns</div><div class="stat-icon">📊</div></div>
+        <div class="stat-value" id="s2-val">—</div>
+        <div class="stat-change" id="s2-sub">From your sheet</div>
+      </div>
+      <div class="stat-card c3">
+        <div class="stat-header"><div class="stat-label" id="s3-label">Sum</div><div class="stat-icon">💰</div></div>
+        <div class="stat-value" id="s3-val">—</div>
+        <div class="stat-change" id="s3-sub">Numeric column total</div>
+      </div>
+      <div class="stat-card c4">
+        <div class="stat-header"><div class="stat-label" id="s4-label">Average</div><div class="stat-icon">📉</div></div>
+        <div class="stat-value" id="s4-val">—</div>
+        <div class="stat-change" id="s4-sub">Numeric column avg</div>
+      </div>
+    </div>
+
+    <!-- CHART (from first numeric column) -->
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="chart-title">Data Overview</div>
+            <div class="card-subtitle" id="chart-sub">From your Google Spreadsheet</div>
+          </div>
+          <div id="chart-col-btns" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        </div>
+        <div class="chart-container" style="height:240px;">
+          <canvas id="mainChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Distribution</div>
+            <div class="card-subtitle" id="donut-sub">Column breakdown</div>
+          </div>
+        </div>
+        <div class="chart-container" style="height:180px;">
+          <canvas id="donutChart"></canvas>
+        </div>
+        <div id="donut-legend" style="margin-top:14px;display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+    </div>
+
+    <!-- SPREADSHEET DATA TABLE -->
+    <div class="card sheet-section">
+      <div class="sheet-toolbar">
+        <div>
+          <div class="card-title">📄 Google Spreadsheet Data</div>
+          <div class="card-subtitle" id="sheet-info" style="margin-top:3px;">Fetching live data...</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div id="sync-status" class="sheet-meta">
+            <span class="sync-dot"></span> Live sync
+          </div>
+          <input class="sheet-search" type="text" id="search-input" placeholder="🔍  Filter rows..." oninput="filterTable(this.value)" />
+        </div>
+      </div>
+
+      <div id="table-area">
+        <div class="sheet-status"><div class="spinner"></div><span>Fetching data from Google Sheets...</span></div>
+      </div>
+
+      <div class="pagination" id="pagination" style="display:none;">
+        <span id="page-info"></span>
+        <div class="page-btns" id="page-btns"></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+// ─── CONFIG ────────────────────────────────────────────────
+const SHEET_ID  = '1b7boUuwjdXjQWBDPpyvphBvBGhGGOWXh315BKJUD2-o';
+const GID       = '1313567760';
+const PAGE_SIZE = 20;
+
+// ─── STATE ─────────────────────────────────────────────────
+let allRows     = [];
+let headers     = [];
+let filtered    = [];
+let currentPage = 1;
+let sortCol     = -1;
+let sortDir     = 'asc';
+let mainChart   = null;
+let donutChart  = null;
+let activeNumCol = 0;
+
+// ─── GREETING ──────────────────────────────────────────────
+(function() {
+  const h = new Date().getHours();
+  const greet = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('greeting').textContent = `${greet}! 👋`;
+  const d = new Date();
+  document.getElementById('today-date').textContent =
+    d.toLocaleDateString('en-PH', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+})();
+
+// ─── CSV PARSER ────────────────────────────────────────────
+function parseCSV(text) {
+  const rows = [];
+  let row = [], cell = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], n = text[i + 1];
+    if (inQ) {
+      if (c === '"' && n === '"') { cell += '"'; i++; }
+      else if (c === '"') { inQ = false; }
+      else { cell += c; }
+    } else {
+      if (c === '"') { inQ = true; }
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\r' && n === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; }
+      else if (c === '\n' || c === '\r') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else { cell += c; }
+    }
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+}
+
+// ─── PROCESS PARSED DATA ───────────────────────────────────
+function processData(hdrs, rows) {
+  headers = hdrs;
+  allRows = rows;
+  filtered = [...allRows];
+  currentPage = 1;
+  renderStats();
+  renderTable();
+  renderCharts();
+}
+
+// ─── FETCH — tries 3 methods in sequence ──────────────────
+async function fetchSheet() {
+  showLoading();
+
+  const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}`;
+
+  // Proxy list — first one to succeed wins
+  const proxies = [
+    url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+    url => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
+    url => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
+  ];
+
+  // Method 1: direct fetch (works when served over http/https same-origin or CORS allowed)
+  try {
+    const res = await fetch(csvUrl, { cache: 'no-store' });
+    if (res.ok) {
+      const text = await res.text();
+      if (text.trim().length > 0) {
+        const rows = parseCSV(text);
+        if (rows.length >= 1) {
+          processData(rows[0].map(h => h.trim()), rows.slice(1).filter(r => r.some(c => c.trim())));
+          return;
+        }
+      }
+    }
+  } catch (_) {}
+
+  // Method 2: JSONP via Google Visualization API
+  try {
+    const result = await jsonpFetch();
+    if (result) { processData(result.hdrs, result.rows); return; }
+  } catch (_) {}
+
+  // Method 3: try each CORS proxy with the CSV url
+  for (const makeProxy of proxies) {
+    try {
+      const proxyUrl = makeProxy(csvUrl);
+      const res = await fetch(proxyUrl, { cache: 'no-store' });
+      if (!res.ok) continue;
+      const data = await res.json().catch(() => null);
+      const text = data ? (data.contents || data.body || '') : await res.text();
+      if (!text.trim()) continue;
+      const rows = parseCSV(text);
+      if (rows.length >= 1) {
+        processData(rows[0].map(h => h.trim()), rows.slice(1).filter(r => r.some(c => c.trim())));
+        return;
+      }
+    } catch (_) {}
+  }
+
+  // All methods failed
+  showError(
+    'Hindi ma-fetch ang data mula sa Google Sheets.<br><br>' +
+    'Siguraduhin na:<br>' +
+    '1. Ang spreadsheet ay naka-share bilang <b>"Anyone with the link → Viewer"</b><br>' +
+    '2. May internet connection ka<br>' +
+    '3. I-click ang <b>Try Again</b> pagkatapos i-save ang sharing settings.'
+  );
+}
+
+// ─── JSONP helper ──────────────────────────────────────────
+function jsonpFetch() {
+  return new Promise((resolve) => {
+    const old = document.getElementById('_gviz_s');
+    if (old) old.remove();
+    const cbName = '_gvizCb' + Date.now();
+    let timer = setTimeout(() => { delete window[cbName]; resolve(null); }, 6000);
+
+    window[cbName] = function(response) {
+      clearTimeout(timer);
+      delete window[cbName];
+      try {
+        if (!response || !response.table) { resolve(null); return; }
+        const table = response.table;
+        const hdrs = (table.cols || []).map(c => (c.label || c.id || '').trim());
+        const rows = (table.rows || []).map(r =>
+          (r.c || []).map(cell => {
+            if (!cell) return '';
+            if (cell.f != null) return String(cell.f);
+            if (cell.v != null) return String(cell.v);
+            return '';
+          })
+        ).filter(r => r.some(c => c.trim()));
+        resolve(hdrs.length ? { hdrs, rows } : null);
+      } catch (e) { resolve(null); }
+    };
+
+    const s = document.createElement('script');
+    s.id  = '_gviz_s';
+    s.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=responseHandler:${cbName}&gid=${GID}&t=${Date.now()}`;
+    s.onerror = () => { clearTimeout(timer); delete window[cbName]; resolve(null); };
+    document.head.appendChild(s);
+  });
+}
+
+function showLoading() {
+  document.getElementById('table-area').innerHTML =
+    '<div class="sheet-status"><div class="spinner"></div><span>Fetching data from Google Sheets...</span></div>';
+  document.getElementById('pagination').style.display = 'none';
+}
+
+function showError(msg) {
+  document.getElementById('table-area').innerHTML = `
+    <div class="sheet-status">
+      <div class="error-icon">⚠️</div>
+      <div style="font-weight:600;color:var(--accent3)">Could not load spreadsheet</div>
+      <div style="font-size:12px;max-width:400px;text-align:center">${msg}<br>Make sure the sheet is set to <b>Anyone with the link can view</b>.</div>
+      <button class="btn btn-primary" onclick="refreshSheet()" style="margin-top:4px;">Try Again</button>
+    </div>`;
+  document.getElementById('pagination').style.display = 'none';
+}
+
+function refreshSheet() { fetchSheet(); }
+
+// ─── STATS ─────────────────────────────────────────────────
+function getNumericCol() {
+  for (let ci = 0; ci < headers.length; ci++) {
+    const vals = allRows.map(r => parseFloat((r[ci]||'').replace(/[^0-9.\-]/g,'')))
+                        .filter(v => !isNaN(v));
+    if (vals.length > allRows.length * 0.4) return { ci, vals, name: headers[ci] };
+  }
+  return null;
+}
+
+function fmt(n) {
+  if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(2) + 'M';
+  if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(1) + 'K';
+  return Number.isInteger(n) ? n.toLocaleString() : n.toFixed(2);
+}
+
+function renderStats() {
+  document.getElementById('s1-val').textContent = allRows.length.toLocaleString();
+  document.getElementById('s1-label').textContent = 'Total Rows';
+  document.getElementById('s1-sub').textContent = `${headers.length} columns detected`;
+
+  document.getElementById('s2-val').textContent = headers.length;
+  document.getElementById('s2-label').textContent = 'Columns';
+  document.getElementById('s2-sub').textContent = headers.slice(0,3).join(', ') + (headers.length > 3 ? '…' : '');
+
+  const nc = getNumericCol();
+  if (nc) {
+    const sum = nc.vals.reduce((a,b) => a+b, 0);
+    const avg = sum / nc.vals.length;
+    document.getElementById('s3-label').textContent = nc.name + ' (Sum)';
+    document.getElementById('s3-val').textContent = fmt(sum);
+    document.getElementById('s3-sub').textContent = `${nc.vals.length} values`;
+    document.getElementById('s4-label').textContent = nc.name + ' (Avg)';
+    document.getElementById('s4-val').textContent = fmt(avg);
+    document.getElementById('s4-sub').textContent = `Per row average`;
+  } else {
+    document.getElementById('s3-val').textContent = '—';
+    document.getElementById('s3-sub').textContent = 'No numeric column found';
+    document.getElementById('s4-val').textContent = '—';
+    document.getElementById('s4-sub').textContent = 'No numeric column found';
+  }
+
+  document.getElementById('sheet-info').textContent =
+    `${allRows.length} rows × ${headers.length} columns — last updated ${new Date().toLocaleTimeString()}`;
+}
+
+// ─── TABLE ─────────────────────────────────────────────────
+function filterTable(q) {
+  const lq = q.toLowerCase();
+  filtered = lq
+    ? allRows.filter(r => r.some(c => (c||'').toLowerCase().includes(lq)))
+    : [...allRows];
+  currentPage = 1;
+  renderTable();
+}
+
+function sortTable(ci) {
+  if (sortCol === ci) { sortDir = sortDir === 'asc' ? 'desc' : 'asc'; }
+  else { sortCol = ci; sortDir = 'asc'; }
+  filtered.sort((a, b) => {
+    const av = a[ci]||'', bv = b[ci]||'';
+    const an = parseFloat(av), bn = parseFloat(bv);
+    if (!isNaN(an) && !isNaN(bn)) return sortDir === 'asc' ? an-bn : bn-an;
+    return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+  });
+  renderTable();
+}
+
+const COLORS = ['#6c63ff','#00d4aa','#ff6b6b','#ffa94d','#a78bfa','#63b3ed','#68d391','#f6ad55'];
+
+function cellColor(text) {
+  if (!text) return '';
+  const l = text.toLowerCase();
+  if (['active','paid','done','completed','yes','approved'].includes(l))
+    return 'background:rgba(0,212,170,0.12);color:#00d4aa;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:600;display:inline-block';
+  if (['pending','processing','waiting','on hold'].includes(l))
+    return 'background:rgba(255,169,77,0.12);color:#ffa94d;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:600;display:inline-block';
+  if (['inactive','failed','cancelled','no','rejected','overdue'].includes(l))
+    return 'background:rgba(255,107,107,0.12);color:#ff6b6b;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:600;display:inline-block';
+  return '';
+}
+
+function renderTable() {
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  currentPage = Math.min(currentPage, totalPages);
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageRows = filtered.slice(start, start + PAGE_SIZE);
+
+  let html = '<div class="table-wrapper"><table><thead><tr><th class="row-num">#</th>';
+  headers.forEach((h, ci) => {
+    let cls = '';
+    if (sortCol === ci) cls = sortDir === 'asc' ? 'sort-asc' : 'sort-desc';
+    html += `<th class="${cls}" onclick="sortTable(${ci})">${escHtml(h)}</th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  if (pageRows.length === 0) {
+    html += `<tr><td colspan="${headers.length+1}" style="text-align:center;padding:32px;color:var(--muted)">No rows match your filter.</td></tr>`;
+  } else {
+    pageRows.forEach((row, ri) => {
+      html += `<tr><td class="row-num">${start + ri + 1}</td>`;
+      headers.forEach((_, ci) => {
+        const val = (row[ci] || '').trim();
+        const badge = cellColor(val);
+        html += `<td>${badge ? `<span style="${badge}">${escHtml(val)}</span>` : escHtml(val)}</td>`;
+      });
+      html += '</tr>';
+    });
+  }
+  html += '</tbody></table></div>';
+
+  document.getElementById('table-area').innerHTML = html;
+
+  const pg = document.getElementById('pagination');
+  const pi = document.getElementById('page-info');
+  const pb = document.getElementById('page-btns');
+  pg.style.display = 'flex';
+  pi.textContent = `Showing ${filtered.length === 0 ? 0 : start+1}–${Math.min(start+PAGE_SIZE, filtered.length)} of ${filtered.length} rows`;
+
+  let btns = `<button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹ Prev</button>`;
+  const range = Math.min(totalPages, 7);
+  let startP = Math.max(1, currentPage - 3);
+  let endP = Math.min(totalPages, startP + range - 1);
+  if (endP - startP < range - 1) startP = Math.max(1, endP - range + 1);
+  for (let p = startP; p <= endP; p++) {
+    btns += `<button class="page-btn ${p===currentPage?'active':''}" onclick="goPage(${p})">${p}</button>`;
+  }
+  btns += `<button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>Next ›</button>`;
+  pb.innerHTML = btns;
+}
+
+function goPage(p) {
+  const total = Math.ceil(filtered.length / PAGE_SIZE);
+  if (p < 1 || p > total) return;
+  currentPage = p;
+  renderTable();
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── CHARTS ────────────────────────────────────────────────
+function getNumericCols() {
+  const cols = [];
+  headers.forEach((h, ci) => {
+    const vals = allRows.map(r => parseFloat((r[ci]||'').replace(/[^0-9.\-]/g,'')))
+                        .filter(v => !isNaN(v));
+    if (vals.length > allRows.length * 0.3) cols.push({ ci, name: h });
+  });
+  return cols;
+}
+
+function renderCharts() {
+  const numCols = getNumericCols();
+  const labelCol = 0; // first column as labels
+
+  // Build col switcher buttons
+  const btnContainer = document.getElementById('chart-col-btns');
+  btnContainer.innerHTML = '';
+  numCols.forEach((col, idx) => {
+    const b = document.createElement('button');
+    b.className = 'btn btn-ghost';
+    b.style.cssText = 'padding:4px 10px;font-size:11px;';
+    b.textContent = col.name;
+    b.onclick = () => { activeNumCol = idx; drawMainChart(numCols); updateBtnStates(numCols, idx); };
+    btnContainer.appendChild(b);
+  });
+
+  if (numCols.length === 0) {
+    document.getElementById('chart-title').textContent = 'No numeric columns found';
+    return;
+  }
+
+  drawMainChart(numCols);
+  updateBtnStates(numCols, 0);
+  drawDonut(numCols[0]);
+}
+
+function updateBtnStates(numCols, activeIdx) {
+  const btns = document.querySelectorAll('#chart-col-btns .btn');
+  btns.forEach((b, i) => {
+    b.className = i === activeIdx ? 'btn btn-primary' : 'btn btn-ghost';
+    b.style.cssText = 'padding:4px 10px;font-size:11px;';
+  });
+}
+
+function drawMainChart(numCols) {
+  const col = numCols[activeNumCol];
+  const labels = allRows.map(r => (r[0]||'').trim()).slice(0, 30);
+  const data = allRows.map(r => parseFloat((r[col.ci]||'').replace(/[^0-9.\-]/g,''))).slice(0, 30);
+
+  document.getElementById('chart-title').textContent = col.name;
+  document.getElementById('chart-sub').textContent = `First ${labels.length} rows from your sheet`;
+
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  if (mainChart) mainChart.destroy();
+  mainChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: col.name,
+        data,
+        backgroundColor: 'rgba(108,99,255,0.7)',
+        borderColor: '#6c63ff',
+        borderWidth: 1.5,
+        borderRadius: 5,
+        hoverBackgroundColor: '#6c63ff',
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#8892a4', font: { size: 11 }, boxWidth: 10 } },
+        tooltip: {
+          backgroundColor: '#22263a', borderColor: '#2e3247', borderWidth: 1,
+          titleColor: '#e2e8f0', bodyColor: '#8892a4', padding: 10,
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(46,50,71,0.5)' },
+          ticks: { color: '#8892a4', font: { size: 10 }, maxRotation: 45 }
+        },
+        y: {
+          grid: { color: 'rgba(46,50,71,0.5)' },
+          ticks: { color: '#8892a4', font: { size: 11 } }
+        }
+      }
+    }
+  });
+}
+
+function drawDonut(col) {
+  const allVals = allRows.map(r => parseFloat((r[col.ci]||'').replace(/[^0-9.\-]/g,''))).filter(v => !isNaN(v));
+  const topN = 5;
+  const withLabels = allRows
+    .map(r => ({ label: (r[0]||'').trim(), val: parseFloat((r[col.ci]||'').replace(/[^0-9.\-]/g,'')) }))
+    .filter(x => !isNaN(x.val))
+    .sort((a,b) => b.val - a.val)
+    .slice(0, topN);
+
+  const labels = withLabels.map(x => x.label || '—');
+  const data = withLabels.map(x => x.val);
+  const total = data.reduce((a,b)=>a+b,0);
+
+  document.getElementById('donut-sub').textContent = `Top ${topN}: ${col.name}`;
+
+  const ctx = document.getElementById('donutChart').getContext('2d');
+  if (donutChart) donutChart.destroy();
+  donutChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: COLORS.slice(0, topN),
+        borderColor: '#1a1d27',
+        borderWidth: 3,
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '70%',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#22263a', borderColor: '#2e3247', borderWidth: 1,
+          titleColor: '#e2e8f0', bodyColor: '#8892a4', padding: 10,
+          callbacks: { label: ctx => ` ${ctx.label}: ${fmt(ctx.raw)} (${total > 0 ? (ctx.raw/total*100).toFixed(1) : 0}%)` }
+        }
+      }
+    }
+  });
+
+  const legend = document.getElementById('donut-legend');
+  legend.innerHTML = withLabels.map((x, i) => `
+    <div style="display:flex;justify-content:space-between;font-size:12px;align-items:center;">
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span style="width:9px;height:9px;border-radius:50%;background:${COLORS[i]};display:inline-block;flex-shrink:0;"></span>
+        ${escHtml(x.label)}
+      </span>
+      <span style="font-weight:600;">${fmt(x.val)}</span>
+    </div>`).join('');
+}
+
+// ─── INIT ──────────────────────────────────────────────────
+fetchSheet();
+// Auto-refresh every 60 seconds
+setInterval(fetchSheet, 60000);
+</script>
+</body>
+</html>
